@@ -216,7 +216,10 @@ export function useWebSocket(): UseWebSocketReturn {
 
     const connect = () => {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      const wsToken = localStorage.getItem('hadida_family_auth_token');
+      const wsUrl = `${protocol}//${window.location.host}/ws${
+        wsToken ? `?token=${encodeURIComponent(wsToken)}` : ''
+      }`;
 
       socket = new WebSocket(wsUrl);
       wsRef.current = socket;
@@ -661,6 +664,8 @@ export function useWebSocket(): UseWebSocketReturn {
     localStorage.removeItem('hadida_family_auth_token');
     localStorage.removeItem('hadida_family_auth');
     localStorage.removeItem('hadida_family_auth_role');
+    // Remove any cached Claves from this device on logout
+    setData((prev) => ({ ...prev, passwords: [] }));
   };
 
   // Upload file helper (single file)

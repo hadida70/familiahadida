@@ -93,7 +93,7 @@ export default function App() {
   });
 
   const [authRole, setAuthRole] = useState<'admin' | 'member'>(() => {
-    return (localStorage.getItem('hadida_family_auth_role') as 'admin' | 'member') || 'admin';
+    return (localStorage.getItem('hadida_family_auth_role') as 'admin' | 'member') || 'member';
   });
 
   const [isAdminPinPromptOpen, setIsAdminPinPromptOpen] = useState(false);

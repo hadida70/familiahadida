@@ -146,13 +146,45 @@ function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
 
 function requireAdmin(req: AuthRequest, res: Response, next: NextFunction) {
   requireAuth(req, res, () => {
-    if (!req.user || req.user.role !== 'admin') {
+    if (!isAdminMember(req.user)) {
       return res.status(403).json({
         error: 'Acceso denegado: Solo el administrador (Jaime) tiene permisos para realizar esta acción.',
       });
     }
     next();
   });
+}
+
+// ================= CLAVES ACCESS CONTROL (Solo Admin / Jaime) =================
+function isAdminMember(user?: { id?: string; name?: string; role?: string } | null): boolean {
+  if (!user) return false;
+  return (
+    user.role === 'admin' ||
+    user.id === 'member_jaime' ||
+    (user.name || '').toUpperCase() === 'JAIME'
+  );
+}
+
+function getUserFromToken(token?: string | null) {
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { id: string };
+    return getUserById(decoded.id) || null;
+  } catch {
+    return null;
+  }
+}
+
+// Remove passwords (Claves) and password-related notifications for non-admin users
+function sanitizeDataForRole(fullData: any, isAdmin: boolean) {
+  if (isAdmin || !fullData || typeof fullData !== 'object') return fullData;
+  return {
+    ...fullData,
+    passwords: [],
+    notifications: Array.isArray(fullData.notifications)
+      ? fullData.notifications.filter((n: any) => n?.type !== 'password_added')
+      : fullData.notifications,
+  };
 }
 
 function optionalAuth(req: AuthRequest, _res: Response, next: NextFunction) {
@@ -209,9 +241,11 @@ async function startServer() {
   });
 
   server.on('upgrade', (request, socket, head) => {
-    const { pathname } = new URL(request.url || '', `http://${request.headers.host}`);
-    if (pathname === '/ws') {
-      wss.handleUpgrade(request, socket, head, (ws) => {
+    const parsedUrl = new URL(request.url || '', `http://${request.headers.host}`);
+    if (parsedUrl.pathname === '/ws') {
+      wss.handleUpgrade(request, socket, head, (ws: any) => {
+        const wsUser = getUserFromToken(parsedUrl.searchParams.get('token'));
+        ws.isAdmin = isAdminMember(wsUser);
         wss.emit('connection', ws, request);
       });
     } else {
@@ -219,11 +253,28 @@ async function startServer() {
     }
   });
 
+  const ADMIN_ONLY_EVENTS = new Set(['PASSWORD_ADDED', 'PASSWORD_UPDATED', 'PASSWORD_DELETED']);
+
   function broadcast(type: string, payload: any) {
-    const message = JSON.stringify({ type, payload, timestamp: new Date().toISOString() });
-    wss.clients.forEach((client) => {
+    const timestamp = new Date().toISOString();
+    const adminMessage = JSON.stringify({ type, payload, timestamp });
+    let memberMessage: string | null = adminMessage;
+
+    if (ADMIN_ONLY_EVENTS.has(type)) {
+      memberMessage = null;
+    } else if (type === 'PUSH_NOTIFICATION' && payload?.notification?.type === 'password_added') {
+      memberMessage = null;
+    } else if (payload && typeof payload === 'object' && Array.isArray(payload.passwords)) {
+      memberMessage = JSON.stringify({ type, payload: sanitizeDataForRole(payload, false), timestamp });
+    }
+
+    wss.clients.forEach((client: any) => {
       if (client.readyState === WebSocket.OPEN) {
-        client.send(message);
+        if (client.isAdmin) {
+          client.send(adminMessage);
+        } else if (memberMessage) {
+          client.send(memberMessage);
+        }
       }
     });
   }
@@ -235,8 +286,8 @@ async function startServer() {
       ws.isAlive = true;
     });
 
-    // Send full initial state to newly connected client immediately
-    const currentData = getAllAppData();
+    // Send full initial state (sanitized by role) to newly connected client immediately
+    const currentData = sanitizeDataForRole(getAllAppData(), !!ws.isAdmin);
     ws.send(JSON.stringify({ type: 'INIT_SYNC', payload: currentData }));
 
     ws.on('message', (raw) => {
@@ -247,8 +298,15 @@ async function startServer() {
           ws.send(JSON.stringify({ type: 'PONG' }));
           return;
         }
+        if (msg.type === 'AUTH') {
+          const wsUser = getUserFromToken(msg.token);
+          ws.isAdmin = isAdminMember(wsUser);
+          const freshData = sanitizeDataForRole(getAllAppData(), !!ws.isAdmin);
+          ws.send(JSON.stringify({ type: 'INIT_SYNC', payload: freshData }));
+          return;
+        }
         if (msg.type === 'REQUEST_SYNC') {
-          const freshData = getAllAppData();
+          const freshData = sanitizeDataForRole(getAllAppData(), !!ws.isAdmin);
           ws.send(JSON.stringify({ type: 'INIT_SYNC', payload: freshData }));
           return;
         }
@@ -534,11 +592,11 @@ async function startServer() {
   // ================= GENERAL DATA =================
 
   // GET /api/data - Get complete state
-  app.get('/api/data', (_req, res) => {
+  app.get('/api/data', optionalAuth, (req: AuthRequest, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    const fullData = getAllAppData();
+    const fullData = sanitizeDataForRole(getAllAppData(), isAdminMember(req.user));
     res.json(fullData);
   });
 
@@ -863,13 +921,13 @@ async function startServer() {
   // ================= PASSWORDS & POST-IT STICKY NOTES ROUTES =================
 
   // GET /api/passwords
-  app.get('/api/passwords', (_req, res) => {
+  app.get('/api/passwords', requireAdmin, (_req, res) => {
     const data = getAllAppData();
     res.json(data.passwords || []);
   });
 
-  // POST /api/passwords - Create password / sticky note item
-  app.post('/api/passwords', (req, res) => {
+  // POST /api/passwords - Create password / sticky note item (Solo Admin / Jaime)
+  app.post('/api/passwords', requireAdmin, (req, res) => {
     const { website, title, email, password, notes, category, memberId, color } = req.body;
     const resolvedTitle = (website || title || '').trim();
     if (!resolvedTitle && !(notes && notes.trim())) {
@@ -909,7 +967,7 @@ async function startServer() {
   });
 
   // PUT /api/passwords/:id - Update password item
-  app.put('/api/passwords/:id', (req, res) => {
+  app.put('/api/passwords/:id', requireAdmin, (req, res) => {
     const { id } = req.params;
     const updated = updatePassword(id, req.body);
     if (!updated) {
@@ -921,7 +979,7 @@ async function startServer() {
   });
 
   // DELETE /api/passwords/:id - Delete password item
-  app.delete('/api/passwords/:id', (req, res) => {
+  app.delete('/api/passwords/:id', requireAdmin, (req, res) => {
     const { id } = req.params;
     const success = deletePassword(id);
     if (!success) {
