@@ -568,7 +568,32 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
     if (docExpiry.trim()) structuredLines.push(`📅 Vencimiento: ${docExpiry.trim()}`);
     if (docCountry.trim()) structuredLines.push(`🌍 País / Entidad: ${docCountry.trim()}`);
     if (notes.trim()) structuredLines.push(notes.trim());
-    const finalNotes = structuredLines.join('\n');
+    let finalNotes = structuredLines.join('\n');
+
+    let finalTodos = [...todos];
+    if (newTodoText.trim()) {
+      finalTodos.push({
+        id: 'rtodo_' + Date.now() + '_auto',
+        text: newTodoText.trim(),
+        completed: false,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    if (recordMode === 'list' && finalTodos.length === 0 && notes.trim()) {
+      const lines = notes
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      if (lines.length > 0) {
+        finalTodos = lines.map((line, idx) => ({
+          id: 'rtodo_' + Date.now() + '_' + idx,
+          text: line,
+          completed: false,
+          createdAt: new Date().toISOString(),
+        }));
+        finalNotes = structuredLines.filter((l) => l !== notes.trim()).join('\n');
+      }
+    }
 
     onSave({
       id: editingRecord?.id || undefined,
@@ -579,7 +604,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
       recordType: recordMode,
       notes: finalNotes,
       attachments: attachments,
-      todos: todos,
+      todos: finalTodos,
       // Backward-compatible single file fields
       fileName: firstAtt?.fileName || '',
       fileType: firstAtt?.fileType || '',

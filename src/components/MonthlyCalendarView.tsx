@@ -134,6 +134,11 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
     today.getDate()
   ).padStart(2, '0')}`;
 
+  const max60Date = new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000);
+  const max60DaysString = `${max60Date.getFullYear()}-${String(max60Date.getMonth() + 1).padStart(2, '0')}-${String(
+    max60Date.getDate()
+  ).padStart(2, '0')}`;
+
   const [selectedDate, setSelectedDate] = useState<string>(todayString);
   const [isDayModalOpen, setIsDayModalOpen] = useState<boolean>(false);
   const [internalMemberFilter, setInternalMemberFilter] = useState<string>('all');
@@ -168,20 +173,33 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
   const [panelPreviewTodo, setPanelPreviewTodo] = useState<TodoItem | null>(null);
 
   const panelTodos = useMemo(() => {
+    const cutoffPastMs = today.getTime() - 60 * 24 * 60 * 60 * 1000;
+    const cutoffFutureMs = today.getTime() + 60 * 24 * 60 * 60 * 1000;
     return todos
-      .filter(
-        (t) =>
-          (t.category === 'panel_urgente' || t.category === 'panel_pendiente') &&
-          (selectedMemberFilter === 'all' ||
-            !t.assignedToId ||
-            t.assignedToId === 'all' ||
-            t.assignedToId === selectedMemberFilter)
-      )
+      .filter((t) => {
+        if (t.category !== 'panel_urgente' && t.category !== 'panel_pendiente') return false;
+        if (
+          selectedMemberFilter !== 'all' &&
+          t.assignedToId &&
+          t.assignedToId !== 'all' &&
+          t.assignedToId !== selectedMemberFilter
+        ) {
+          return false;
+        }
+        const refDateStr = t.dueDate || t.createdAt;
+        if (refDateStr) {
+          const ms = new Date(refDateStr).getTime();
+          if (!isNaN(ms) && (ms < cutoffPastMs || ms > cutoffFutureMs)) {
+            return false;
+          }
+        }
+        return true;
+      })
       .sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
-        const aUrg = a.category === 'panel_urgente' ? 0 : 1;
-        const bUrg = b.category === 'panel_urgente' ? 0 : 1;
-        return aUrg - bUrg;
+        const dateA = a.dueDate || a.createdAt || '';
+        const dateB = b.dueDate || b.createdAt || '';
+        return dateA.localeCompare(dateB);
       })
       .slice(0, 7);
   }, [todos, selectedMemberFilter]);
@@ -372,50 +390,20 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
     });
   }, [tasks, selectedDate, selectedMemberFilter]);
 
-  // Next 7 Upcoming Events for the right-hand fast-reading panel
-  // Next 7 Upcoming Events for the right-hand fast-reading panel (strictly today or future dates)
+  // Next 7 Upcoming Events for the right-hand fast-reading panel (strictly chronological from today up to max 60 days)
   const upcomingSevenEvents = useMemo(() => {
-    const memberFiltered = tasks.filter(
-      (t) => selectedMemberFilter === 'all' || t.assignedToId === selectedMemberFilter
-    );
-
-    // 1. Future or today uncompleted tasks (sorted ascending by date, then time)
-    const futureUncompleted = memberFiltered
-      .filter((t) => !t.completed && t.date >= todayString)
-      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
-
-    if (futureUncompleted.length >= 7) {
-      return futureUncompleted.slice(0, 7);
-    }
-
-    // 2. If fewer than 7, include recent uncompleted tasks so no active event is missed
-    const pastUncompleted = memberFiltered
-      .filter((t) => !t.completed && t.date < todayString)
-      .sort((a, b) => b.date.localeCompare(a.date));
-
-    const combined = [...futureUncompleted, ...pastUncompleted];
-    if (combined.length >= 7) {
-      return combined.slice(0, 7);
-    }
-
-    // 3. If still fewer than 7, fill with future completed tasks
-    const futureCompleted = memberFiltered
-      .filter((t) => t.completed && t.date >= todayString)
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    return [...combined, ...futureCompleted].slice(0, 7);
     return tasks
       .filter(
         (t) =>
           t.date >= todayString &&
+          t.date <= max60DaysString &&
           (selectedMemberFilter === 'all' || t.assignedToId === selectedMemberFilter)
       )
       .sort((a, b) => {
-        if (a.completed !== b.completed) return a.completed ? 1 : -1;
         return a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
       })
       .slice(0, 7);
-  }, [tasks, selectedMemberFilter, todayString]);
+  }, [tasks, selectedMemberFilter, todayString, max60DaysString]);
 
   // Direct Add Task inside Modal
   const handleDirectAddTask = (e: React.FormEvent) => {

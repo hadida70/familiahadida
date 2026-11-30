@@ -87,11 +87,28 @@ export const MinimalistTodoList: React.FC<MinimalistTodoListProps> = ({
   // Confirmation state for clearing
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  // Exclude independent panel todos (panel_urgente / panel_pendiente)
+  // Exclude independent panel todos (panel_urgente / panel_pendiente), limit to 60 days, and sort chronologically
   const mainTodos = useMemo(() => {
-    return todos.filter(
-      (t) => t.category !== 'panel_urgente' && t.category !== 'panel_pendiente'
-    );
+    const nowMs = Date.now();
+    const cutoffPastMs = nowMs - 60 * 24 * 60 * 60 * 1000;
+    const cutoffFutureMs = nowMs + 60 * 24 * 60 * 60 * 1000;
+    return todos
+      .filter((t) => {
+        if (t.category === 'panel_urgente' || t.category === 'panel_pendiente') return false;
+        const refDateStr = t.dueDate || t.createdAt;
+        if (refDateStr) {
+          const ms = new Date(refDateStr).getTime();
+          if (!isNaN(ms) && (ms < cutoffPastMs || ms > cutoffFutureMs)) {
+            return false;
+          }
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const dateA = a.dueDate || a.createdAt || '';
+        const dateB = b.dueDate || b.createdAt || '';
+        return dateA.localeCompare(dateB);
+      });
   }, [todos]);
 
   // Completed statistics
