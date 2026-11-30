@@ -968,6 +968,18 @@ function seedEscaneoProfesionalDocuments() {
       notes: '2 Entradas MALEVO (Sensación de Danza Argentina) · Lunes 08 de Marzo de 2027, 20:00 hs · Centro de Artes Escénicas de Ashdod (Derech Eretz 1, Ashdod) · Sector Parkett, Fila 17, Asientos 40 y 41 · Orden N° 21599 (IDs: 3022040 y 3022037).',
       files: [{ relPath: 'EVENTO MALEVO.pdf', destName: 'escaneo_evento_malevo_jaime.pdf', label: 'Entradas Malevo PDF' }],
     },
+    {
+      id: 'escaneo_jaime_seguro_ath',
+      memberId: 'member_jaime',
+      category: 'SEGURO VIVIENDA',
+      subcategory: 'SEGURO VIVIENDA',
+      title: 'SEGURO ATH',
+      notes: 'Pólizas de Seguro de Vivienda Atenas (Ydrogeios Insurance · Mykalis 21, Atenas 10435):\n1) Póliza N° 2174090462 (Daños a la Propiedad · Capital: €75.000 · Vigencia: 06/08/2026 - 06/08/2027)\n2) Póliza N° 8220000376 (Responsabilidad Civil General / Airbnb · Capital: €100.000 · Vigencia: 28/02/2026 - 28/02/2027)',
+      files: [
+        { relPath: 'SEGURO ATH 1.pdf', destName: 'escaneo_seguro_ath_1.pdf', label: 'Póliza 2174090462 (Propiedad)' },
+        { relPath: 'SEGURO ATH 2.pdf', destName: 'escaneo_seguro_ath_2.pdf', label: 'Póliza 8220000376 (Resp. Civil)' },
+      ],
+    },
 
     // ================= SOFI =================
     {
