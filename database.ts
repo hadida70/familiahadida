@@ -201,6 +201,7 @@ export function initDatabase() {
       name TEXT NOT NULL,
       username TEXT UNIQUE,
       pin_hash TEXT NOT NULL,
+      pin_setup_complete INTEGER DEFAULT 0,
       role TEXT NOT NULL DEFAULT 'member',
       avatar_color TEXT DEFAULT 'bg-red-600',
       avatar_initial TEXT DEFAULT '',
@@ -208,6 +209,12 @@ export function initDatabase() {
       created_at TEXT NOT NULL
     );
   `);
+
+  try {
+    db.exec(`ALTER TABLE users ADD COLUMN pin_setup_complete INTEGER DEFAULT 0`);
+  } catch {
+    // Column already exists
+  }
 
   // 2. Custom Lists table
   db.exec(`
@@ -511,6 +518,29 @@ export function initDatabase() {
     pruneUnusedCategoriesAndSubcategories();
   } catch (err) {
     console.error('Error pruning unused categories and subcategories:', err);
+  }
+
+  // One-time migration: Require first-time PIN setup for non-admin users while keeping Admin and Jaime's current PIN
+  try {
+    const pinMigFlag = path.join(path.dirname(DB_PATH), '.pin_setup_v1_migrated');
+    if (!fs.existsSync(pinMigFlag)) {
+      db.prepare(`
+        UPDATE users
+        SET pin_setup_complete = CASE
+          WHEN role = 'admin' OR id = 'member_jaime' OR UPPER(name) = 'JAIME' THEN 1
+          ELSE 0
+        END
+      `).run();
+      fs.writeFileSync(pinMigFlag, new Date().toISOString());
+    } else {
+      db.prepare(`
+        UPDATE users
+        SET pin_setup_complete = 1
+        WHERE role = 'admin' OR id = 'member_jaime' OR UPPER(name) = 'JAIME'
+      `).run();
+    }
+  } catch (err) {
+    console.error('Error migrating pin_setup_complete:', err);
   }
 }
 
@@ -1632,7 +1662,16 @@ function seedOrMigrateFromLegacy() {
 // ================= DAO / Helper Queries =================
 
 export function getAllAppData(): AppData {
-  const usersRows = db.prepare('SELECT id, name, username, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users ORDER BY name ASC').all() as Member[];
+  const rawUsers = db.prepare('SELECT id, name, username, role, pin_setup_complete as pinSetupComplete, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users ORDER BY name ASC').all() as any[];
+  const usersRows: Member[] = rawUsers.map((u) => ({
+    ...u,
+    pinSetupComplete: Boolean(
+      u.pinSetupComplete ||
+        u.role === 'admin' ||
+        u.id === 'member_jaime' ||
+        (u.name || '').toUpperCase() === 'JAIME'
+    ),
+  }));
   const listsRows = db.prepare('SELECT id, name, icon, color, description, created_by as createdBy, created_at as createdAt FROM lists ORDER BY created_at ASC').all() as CustomList[];
   const itemsRows = db.prepare('SELECT id, list_id as listId, title, category, quantity, notes, assigned_to_id as assignedToId, completed, completed_at as completedAt, created_by as createdBy, created_at as createdAt, updated_at as updatedAt, urgent FROM grocery_items ORDER BY created_at DESC').all() as any[];
   const recordsRows = db.prepare('SELECT id, member_id as memberId, category, subcategory, title, notes, record_type as recordType, file_name as fileName, file_type as fileType, file_size as fileSize, file_url as fileUrl, file_data_url as fileDataUrl, attachments_json as attachmentsJson, todos_json as todosJson, card_number as cardNumber, card_holder as cardHolder, card_exp as cardExp, card_cvc as cardCvc, card_atm_pin as cardAtmPin, card_bank as cardBank, card_brand as cardBrand, card_theme as cardTheme, card_account_no as cardAccountNo, created_at as createdAt, updated_at as updatedAt FROM personal_records ORDER BY created_at DESC').all() as any[];
@@ -1736,38 +1775,70 @@ export function getAllAppData(): AppData {
 
 // User Queries
 export function getUserById(id: string): (Member & { pin_hash: string }) | undefined {
-  return db.prepare('SELECT id, name, username, pin_hash, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users WHERE id = ?').get(id) as any;
+  const row = db.prepare('SELECT id, name, username, pin_hash, pin_setup_complete as pinSetupComplete, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users WHERE id = ?').get(id) as any;
+  if (!row) return undefined;
+  return {
+    ...row,
+    pinSetupComplete: Boolean(
+      row.pinSetupComplete ||
+        row.role === 'admin' ||
+        row.id === 'member_jaime' ||
+        (row.name || '').toUpperCase() === 'JAIME'
+    ),
+  };
 }
 
 export function getUserByUsernameOrName(identifier: string): (Member & { pin_hash: string }) | undefined {
-  return db.prepare(`
-    SELECT id, name, username, pin_hash, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt
+  const row = db.prepare(`
+    SELECT id, name, username, pin_hash, pin_setup_complete as pinSetupComplete, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt
     FROM users
     WHERE LOWER(username) = LOWER(?) OR LOWER(name) = LOWER(?) OR id = ?
   `).get(identifier, identifier, identifier) as any;
+  if (!row) return undefined;
+  return {
+    ...row,
+    pinSetupComplete: Boolean(
+      row.pinSetupComplete ||
+        row.role === 'admin' ||
+        row.id === 'member_jaime' ||
+        (row.name || '').toUpperCase() === 'JAIME'
+    ),
+  };
 }
 
 export function getAllUsers(): Member[] {
-  return db.prepare('SELECT id, name, username, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users ORDER BY name ASC').all() as Member[];
+  const rows = db.prepare('SELECT id, name, username, pin_setup_complete as pinSetupComplete, role, avatar_color as avatarColor, avatar_initial as avatarInitial, icon_name as iconName, created_at as createdAt FROM users ORDER BY name ASC').all() as any[];
+  return rows.map((u) => ({
+    ...u,
+    pinSetupComplete: Boolean(
+      u.pinSetupComplete ||
+        u.role === 'admin' ||
+        u.id === 'member_jaime' ||
+        (u.name || '').toUpperCase() === 'JAIME'
+    ),
+  }));
 }
 
-export function createUser(user: { id: string; name: string; username?: string; pin: string; role?: 'admin' | 'member'; avatarColor?: string; avatarInitial?: string }): Member {
+export function createUser(user: { id: string; name: string; username?: string; pin: string; role?: 'admin' | 'member'; avatarColor?: string; avatarInitial?: string; pinSetupComplete?: boolean }): Member {
   const pinHash = hashPin(user.pin);
   const role = user.role || 'member';
   const uname = user.username || user.name.toLowerCase().replace(/\s+/g, '');
   const color = user.avatarColor || 'bg-red-600';
   const initial = user.avatarInitial || user.name[0] || '👤';
   const createdAt = new Date().toISOString();
+  const isAdminUser = role === 'admin' || user.id === 'member_jaime' || user.name.toUpperCase() === 'JAIME';
+  const pinSetupComplete = user.pinSetupComplete !== undefined ? user.pinSetupComplete : isAdminUser;
 
   db.prepare(`
-    INSERT INTO users (id, name, username, pin_hash, role, avatar_color, avatar_initial, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(user.id, user.name.toUpperCase(), uname, pinHash, role, color, initial, createdAt);
+    INSERT INTO users (id, name, username, pin_hash, pin_setup_complete, role, avatar_color, avatar_initial, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(user.id, user.name.toUpperCase(), uname, pinHash, pinSetupComplete ? 1 : 0, role, color, initial, createdAt);
 
   return {
     id: user.id,
     name: user.name.toUpperCase(),
     username: uname,
+    pinSetupComplete,
     role,
     avatarColor: color,
     avatarInitial: initial,
@@ -1777,7 +1848,7 @@ export function createUser(user: { id: string; name: string; username?: string; 
 
 export function updateUserPin(userId: string, newPin: string): boolean {
   const pinHash = hashPin(newPin);
-  const result = db.prepare('UPDATE users SET pin_hash = ? WHERE id = ?').run(pinHash, userId);
+  const result = db.prepare('UPDATE users SET pin_hash = ?, pin_setup_complete = 1 WHERE id = ?').run(pinHash, userId);
   return result.changes > 0;
 }
 

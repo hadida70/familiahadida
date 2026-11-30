@@ -276,9 +276,24 @@ async function startServer() {
       return res.status(401).json({ error: 'Usuario no encontrado.' });
     }
 
-    const isMatch = comparePin(String(pin).trim(), user.pin_hash);
-    if (!isMatch) {
-      return res.status(401).json({ error: 'PIN o contraseña incorrecta.' });
+    const cleanPin = String(pin).trim();
+    const isAdminOrJaime =
+      user.role === 'admin' ||
+      user.id === 'member_jaime' ||
+      user.name.toUpperCase() === 'JAIME';
+
+    if (!isAdminOrJaime && !user.pinSetupComplete) {
+      // First-time login for non-admin user: set their chosen PIN
+      if (!/^\d{4}$/.test(cleanPin)) {
+        return res.status(400).json({ error: 'El nuevo PIN debe tener 4 dígitos numéricos.' });
+      }
+      updateUserPin(user.id, cleanPin);
+      broadcast('APP_DATA_SYNC', getAllAppData());
+    } else {
+      const isMatch = comparePin(cleanPin, user.pin_hash);
+      if (!isMatch) {
+        return res.status(401).json({ error: 'PIN o contraseña incorrecta.' });
+      }
     }
 
     const token = jwt.sign(
@@ -295,6 +310,7 @@ async function startServer() {
       id: user.id,
       name: user.name,
       username: user.username,
+      pinSetupComplete: true,
       role: user.role,
       avatarColor: user.avatarColor,
       avatarInitial: user.avatarInitial,

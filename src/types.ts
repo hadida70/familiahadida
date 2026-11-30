@@ -13,6 +13,7 @@ export interface Member {
   name: string;
   username?: string;
   pin?: string;
+  pinSetupComplete?: boolean;
   role: 'admin' | 'member';
   avatarColor: string;
   avatarInitial: string;
