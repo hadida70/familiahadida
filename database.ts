@@ -980,6 +980,29 @@ function seedEscaneoProfesionalDocuments() {
         { relPath: 'SEGURO ATH 2.pdf', destName: 'escaneo_seguro_ath_2.pdf', label: 'Póliza 8220000376 (Resp. Civil)' },
       ],
     },
+    {
+      id: 'escaneo_jaime_mayzal',
+      memberId: 'member_jaime',
+      category: 'SEGURO VIVIENDA',
+      subcategory: 'SEGURO VIVIENDA',
+      title: 'MAYZAL',
+      notes: 'Expediente de Propiedad y Vivienda MAYZAL (Google Drive):\n• Registro Mayzal y Documento Mts Mayzal\n• Registro y Constancia de Vivienda Principal Mayzal\n• Cédula Catastral Mayzal (y Cédula Catastral 2007)\n• Certificado de Exención Mayzal y Cuenta Tributaria\n• RIF asociados (Jaime, Moisés, Mercedes)',
+      files: [
+        { relPath: 'MAYZAL/REGISTRO MAYZAL.pdf', destName: 'escaneo_mayzal_registro.pdf', label: 'Registro Mayzal' },
+        { relPath: 'MAYZAL/DOCUMENTO MTS MAYZAL.pdf', destName: 'escaneo_mayzal_documento_mts.pdf', label: 'Documento Mts Mayzal' },
+        { relPath: 'MAYZAL/REGISTRO VIVIENDA PRINCIPAL MAYZAL.pdf', destName: 'escaneo_mayzal_vivienda_principal.pdf', label: 'Registro Vivienda Principal' },
+        { relPath: 'MAYZAL/CEDULA CATASTRAL MAYZAL.pdf', destName: 'escaneo_mayzal_cedula_catastral.pdf', label: 'Cédula Catastral Mayzal' },
+        { relPath: 'MAYZAL/CEDULA CATASTRAL 2007.pdf', destName: 'escaneo_mayzal_cedula_catastral_2007.pdf', label: 'Cédula Catastral 2007' },
+        { relPath: 'MAYZAL/CERTIFICADO EXENCION MAYZAL.pdf', destName: 'escaneo_mayzal_certificado_exencion.pdf', label: 'Certificado Exención Mayzal' },
+        { relPath: 'MAYZAL/DOCUMENTO PROPIEDAD MAYZAL.pdf', destName: 'escaneo_mayzal_doc_propiedad.pdf', label: 'Documento Propiedad' },
+        { relPath: 'MAYZAL/CONSTANCIA VIVIENDA PRINCIPAL MAYZAL.pdf', destName: 'escaneo_mayzal_constancia_vivienda.pdf', label: 'Constancia Vivienda Principal' },
+        { relPath: 'MAYZAL/CORREO CEDULA CATASTRAL MAYZAL.pdf', destName: 'escaneo_mayzal_correo_catastral.pdf', label: 'Correo Cédula Catastral' },
+        { relPath: 'MAYZAL/CUENTA TRIBUTARIA MAYZAL.pdf', destName: 'escaneo_mayzal_cuenta_tributaria.pdf', label: 'Cuenta Tributaria' },
+        { relPath: 'MAYZAL/RIF JAIME.pdf', destName: 'escaneo_mayzal_rif_jaime.pdf', label: 'RIF Jaime' },
+        { relPath: 'MAYZAL/RIF MOISES HADIDA.pdf', destName: 'escaneo_mayzal_rif_moises.pdf', label: 'RIF Moisés' },
+        { relPath: 'MAYZAL/RIF MERCEDES BENHAMU.pdf', destName: 'escaneo_mayzal_rif_mercedes.pdf', label: 'RIF Mercedes' },
+      ],
+    },
 
     // ================= SOFI =================
     {
