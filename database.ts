@@ -605,6 +605,42 @@ function pruneUnusedCategoriesAndSubcategories() {
 
     updateSubsStmt.run(JSON.stringify(activeSubs), cat.id);
   }
+
+  // Also ensure any category present in personal_records (e.g., 'SEGURO VIVIENDA') exists in data_categories
+  const remainingCats = db
+    .prepare('SELECT id, name FROM data_categories')
+    .all() as Array<{ id: string; name: string }>;
+  const existingCatNamesLower = new Set(remainingCats.map((c) => (c.name || '').trim().toLowerCase()));
+
+  const missingCatSubsMap = new Map<string, { canonicalName: string; subs: string[] }>();
+  for (const r of allRecords) {
+    const cTrim = (r.category || '').trim();
+    if (!cTrim) continue;
+    const cLower = cTrim.toLowerCase();
+    if (!existingCatNamesLower.has(cLower)) {
+      if (!missingCatSubsMap.has(cLower)) {
+        missingCatSubsMap.set(cLower, { canonicalName: cTrim, subs: [] });
+      }
+      const entry = missingCatSubsMap.get(cLower)!;
+      const sTrim = (r.subcategory || '').trim();
+      if (sTrim && !entry.subs.some((s) => s.toLowerCase() === sTrim.toLowerCase())) {
+        entry.subs.push(sTrim);
+      }
+    }
+  }
+
+  if (missingCatSubsMap.size > 0) {
+    const insertCatStmt = db.prepare(`
+      INSERT OR IGNORE INTO data_categories (id, name, icon, color, description, subcategories_json, is_default, created_at)
+      VALUES (?, ?, 'folder', '#ea580c', '', ?, 1, ?)
+    `);
+    const nowIso = new Date().toISOString();
+    for (const [cLower, entry] of missingCatSubsMap.entries()) {
+      const slug = cLower.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || Date.now().toString();
+      const subs = entry.subs.length > 0 ? entry.subs : [entry.canonicalName];
+      insertCatStmt.run(`cat_${slug}`, entry.canonicalName, JSON.stringify(subs), nowIso);
+    }
+  }
 }
 
 function migrateAllRecordsToPdf() {

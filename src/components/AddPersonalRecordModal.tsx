@@ -140,8 +140,41 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
   // Selected member object
   const selectedMember = members.find((m) => m.id === memberId) || activeMember || members[0];
 
+  // Merge predefined categories with any custom categories/subcategories found in existing records
+  const allCategories = React.useMemo<DataCategory[]>(() => {
+    const map = new Map<string, DataCategory>();
+    categories.forEach((c) => {
+      map.set(c.name.trim().toLowerCase(), {
+        ...c,
+        subcategories: [...(c.subcategories || [])],
+      });
+    });
+    records.forEach((r) => {
+      const catName = (r.category || '').trim();
+      if (!catName) return;
+      const key = catName.toLowerCase();
+      const subName = (r.subcategory || '').trim();
+      if (!map.has(key)) {
+        map.set(key, {
+          id: 'cat_dynamic_' + key.replace(/[^a-z0-9]/g, '_'),
+          name: catName,
+          icon: 'folder',
+          color: '#dc2626',
+          description: '',
+          subcategories: subName ? [subName] : [catName],
+        });
+      } else if (subName) {
+        const existing = map.get(key)!;
+        if (!existing.subcategories.some((s) => s.toLowerCase() === subName.toLowerCase())) {
+          existing.subcategories.push(subName);
+        }
+      }
+    });
+    return Array.from(map.values());
+  }, [categories, records]);
+
   // Determine current category object if selected from list
-  const selectedCategoryObj = categories.find(
+  const selectedCategoryObj = allCategories.find(
     (c) => c.name.toLowerCase() === category.toLowerCase()
   );
 
@@ -209,12 +242,12 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
       setCardTheme('isracard_white');
       setCardAccountNo('');
 
-      const isKnown = categories.some(
+      const isKnown = allCategories.some(
         (c) => c.name.toLowerCase() === (editingRecord.category || '').toLowerCase()
       );
       setIsCustomCategory(!isKnown && !!editingRecord.category);
 
-      const catObj = categories.find((c) => c.name.toLowerCase() === (editingRecord.category || '').toLowerCase());
+      const catObj = allCategories.find((c) => c.name.toLowerCase() === (editingRecord.category || '').toLowerCase());
       const isKnownSub = catObj?.subcategories?.some((s) => s.toLowerCase() === (editingRecord.subcategory || '').toLowerCase());
       setIsCustomSubcategory(!isKnownSub && !!editingRecord.subcategory);
 
@@ -237,7 +270,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
       let targetSub = initialSubcategory;
 
       if (!targetCat && targetSub) {
-        const matchingCat = categories.find((c) =>
+        const matchingCat = allCategories.find((c) =>
           c.subcategories.some((s) => s.toLowerCase() === targetSub?.toLowerCase())
         );
         if (matchingCat) {
@@ -246,11 +279,11 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
       }
 
       if (!targetCat) {
-        targetCat = categories[0]?.name || 'Documentos de Identidad';
+        targetCat = allCategories[0]?.name || 'Documentos de Identidad';
       }
 
       if (!targetSub) {
-        const catObj = categories.find((c) => c.name.toLowerCase() === targetCat?.toLowerCase());
+        const catObj = allCategories.find((c) => c.name.toLowerCase() === targetCat?.toLowerCase());
         targetSub = catObj?.subcategories?.[0] || 'TEUDAT ZEUT';
       }
 
@@ -302,7 +335,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
       setIsCustomCategory(false);
       setIsCustomSubcategory(false);
       setCategory(val);
-      const catObj = categories.find((c) => c.name === val);
+      const catObj = allCategories.find((c) => c.name === val);
       const firstSub = catObj?.subcategories?.[0] || '';
       setSubcategory(firstSub);
       // Do not auto-enable card mode on category change
@@ -759,7 +792,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
                 onChange={handleCategorySelectChange}
                 className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-red-500/30 focus:border-red-500"
               >
-                {categories.map((c) => (
+                {allCategories.map((c) => (
                   <option key={c.id} value={c.name}>
                     📁 {c.name}
                   </option>
@@ -780,7 +813,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
                   type="button"
                   onClick={() => {
                     setIsCustomCategory(false);
-                    setCategory(categories[0]?.name || 'Documentos de Identidad');
+                    setCategory(allCategories[0]?.name || 'Documentos de Identidad');
                   }}
                   className="px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-colors"
                 >
