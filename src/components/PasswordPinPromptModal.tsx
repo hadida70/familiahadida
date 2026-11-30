@@ -61,9 +61,9 @@ export const PasswordPinPromptModal: React.FC<PasswordPinPromptModalProps> = ({
   };
 
   const verifyPin = async (enteredPin: string) => {
-    if (onLogin && activeMember) {
+    if (onLogin) {
       try {
-        const res = await onLogin(activeMember.id, enteredPin);
+        const res = await onLogin('member_jaime', enteredPin);
         if (res.success) {
           onSuccess();
           onClose();

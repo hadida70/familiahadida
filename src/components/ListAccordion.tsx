@@ -74,15 +74,13 @@ export const ListAccordion: React.FC<ListAccordionProps> = ({
       {/* Subtle top row for New List */}
       <div className="flex items-center justify-between px-1 text-xs text-slate-500">
         <span className="font-semibold">Listas Familiares</span>
-        {isAdmin && (
-          <button
-            onClick={onOpenCreateList}
-            className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 text-red-600 border border-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Nueva lista</span>
-          </button>
-        )}
+        <button
+          onClick={onOpenCreateList}
+          className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 text-red-600 border border-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Nueva lista</span>
+        </button>
       </div>
 
       {/* Compact Accordion Items */}
@@ -138,20 +136,18 @@ export const ListAccordion: React.FC<ListAccordionProps> = ({
                     <Share2 className="w-4 h-4" />
                   </button>
 
-                  {isAdmin && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenEditList(list);
-                      }}
-                      title={`Editar ${list.name}`}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                  )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenEditList(list);
+                    }}
+                    title={`Editar ${list.name}`}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
 
-                  {lists.length > 1 && isAdmin && (
+                  {lists.length > 1 && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

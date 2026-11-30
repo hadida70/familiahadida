@@ -253,26 +253,22 @@ export const ContactsDirectoryView: React.FC<ContactsDirectoryViewProps> = ({
                       )}
                     </button>
 
-                    {/* Edit and Delete (Admin Only) */}
-                    {isAdmin && (
-                      <>
-                        <button
-                          onClick={() => onEditContact(contact)}
-                          className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-all shadow-2xs hover:scale-105 active:scale-95 cursor-pointer"
-                          title="Editar contacto"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
+                    {/* Edit and Delete */}
+                    <button
+                      onClick={() => onEditContact(contact)}
+                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-all shadow-2xs hover:scale-105 active:scale-95 cursor-pointer"
+                      title="Editar contacto"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
 
-                        <button
-                          onClick={() => onDeleteContact(contact.id)}
-                          className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-800 flex items-center justify-center transition-all shadow-2xs hover:scale-105 active:scale-95 cursor-pointer"
-                          title="Eliminar contacto"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
+                    <button
+                      onClick={() => onDeleteContact(contact.id)}
+                      className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-800 flex items-center justify-center transition-all shadow-2xs hover:scale-105 active:scale-95 cursor-pointer"
+                      title="Eliminar contacto"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 

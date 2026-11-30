@@ -203,11 +203,12 @@ export default function App() {
     }
   };
 
-  // Tab switching with PIN requirement for Passwords section
+  // Tab switching with PIN requirement for Passwords section (Strictly Admin / Jaime only)
   const handleSelectTab = (
     tab: 'calendar' | 'lists' | 'personal_data' | 'categories' | 'contacts' | 'todos' | 'passwords'
   ) => {
     if (tab === 'passwords') {
+      if (!isAdmin) return;
       if (isPasswordUnlocked && activeTab === 'passwords') {
         return;
       }
@@ -446,29 +447,31 @@ export default function App() {
               )}
             </button>
 
-            {/* Tab: CLAVES (Post-It) */}
-            <button
-              onClick={() => handleSelectTab('passwords')}
-              className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border shrink-0 ${
-                activeTab === 'passwords'
-                  ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-2xs font-black'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              <StickyNote className="w-4 h-4" />
-              <span>CLAVES</span>
-              {totalPasswords > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                    activeTab === 'passwords'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  {totalPasswords}
-                </span>
-              )}
-            </button>
+            {/* Tab: CLAVES (Post-It) - Strictly restricted to Admin & Jaime */}
+            {isAdmin && (
+              <button
+                onClick={() => handleSelectTab('passwords')}
+                className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer border shrink-0 ${
+                  activeTab === 'passwords'
+                    ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-2xs font-black'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                <StickyNote className="w-4 h-4" />
+                <span>CLAVES</span>
+                {totalPasswords > 0 && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                      activeTab === 'passwords'
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {totalPasswords}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Reloj Mundial exclusivo para Jaime al lado de Claves */}
             {isAdmin && <JaimeWorldClock />}
@@ -506,7 +509,7 @@ export default function App() {
           /* VISTA UNIFICADA DE CALENDARIO Y DATOS CON BARRA LATERAL DE INTEGRANTES */
           <PersonalRecordsView
             records={data.personalRecords || []}
-            passwords={data.passwords || []}
+            passwords={isAdmin ? (data.passwords || []) : []}
             tasks={data.calendarTasks || []}
             todos={data.todos || []}
             members={data.members}
@@ -597,8 +600,8 @@ export default function App() {
             onDeleteTodo={deleteTodo}
             onClearCompleted={clearCompletedTodos}
           />
-        ) : activeTab === 'passwords' ? (
-          /* GESTOR DE CONTRASEÑAS TIPO TABLA (PROTEGIDO POR PIN) */
+        ) : activeTab === 'passwords' && isAdmin ? (
+          /* GESTOR DE CONTRASEÑAS TIPO TABLA (PROTEGIDO POR PIN Y EXCLUSIVO ADMIN/JAIME) */
           isPasswordUnlocked ? (
             <PasswordsView
               passwords={data.passwords || []}
@@ -675,7 +678,7 @@ export default function App() {
         list={editingList}
         onUpdateList={updateList}
         onDeleteList={deleteList}
-        canDelete={isAdmin && (data.lists?.length || 0) > 1}
+        canDelete={(data.lists?.length || 0) > 1}
       />
 
       <AddMemberModal
