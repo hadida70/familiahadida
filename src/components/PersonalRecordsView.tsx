@@ -51,6 +51,7 @@ interface PersonalRecordsViewProps {
   onDeleteRecord: (id: string) => void;
   onViewPhoto: (record: PersonalRecord, attachmentIndex?: number) => void;
   onUpdateRecordTodos?: (recordId: string, todos: any[]) => void;
+  onAddAttachments?: (record: PersonalRecord, files: File[]) => Promise<void> | void;
   onAddPassword?: (password: Partial<PasswordItem>) => void;
   onUpdatePassword?: (id: string, updates: Partial<PasswordItem>) => void;
   onDeletePassword?: (id: string) => void;
@@ -162,6 +163,7 @@ export const PersonalRecordsView: React.FC<PersonalRecordsViewProps> = ({
   onDeleteRecord,
   onViewPhoto,
   onUpdateRecordTodos,
+  onAddAttachments,
   onAddPassword,
   onUpdatePassword,
   onDeletePassword,
@@ -1508,6 +1510,7 @@ export const PersonalRecordsView: React.FC<PersonalRecordsViewProps> = ({
                                   onViewPhoto={onViewPhoto}
                                   onSendRecord={onOpenSendRecord}
                                   onUpdateRecordTodos={onUpdateRecordTodos}
+                                  onAddAttachments={onAddAttachments}
                                 />
                               );
                             })}

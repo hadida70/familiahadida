@@ -537,6 +537,35 @@ export default function App() {
             onUpdateRecordTodos={(recordId, todos) =>
               updatePersonalRecord(recordId, { todos })
             }
+            onAddAttachments={async (record, files) => {
+              const uploaded = await uploadMultipleFiles(files);
+              if (!uploaded || uploaded.length === 0) return;
+              const existing =
+                record.attachments && record.attachments.length > 0
+                  ? record.attachments
+                  : record.fileDataUrl || record.fileUrl
+                  ? [
+                      {
+                        id: 'att_' + record.id,
+                        fileName: record.fileName || 'Documento adjunto',
+                        fileType: record.fileType || '',
+                        fileSize: record.fileSize || 0,
+                        fileUrl: record.fileUrl || '',
+                        fileDataUrl: record.fileDataUrl || '',
+                        label: 'Principal',
+                      },
+                    ]
+                  : [];
+              const added = uploaded.map((u: any, i: number) => ({
+                ...u,
+                id: u.id || 'att_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substring(2, 6),
+                createdAt: u.createdAt || new Date().toISOString(),
+              }));
+              await updatePersonalRecord(record.id, {
+                attachments: [...existing, ...added],
+                recordType: 'document',
+              });
+            }}
             onAddPassword={addPassword}
             onUpdatePassword={updatePassword}
             onDeletePassword={deletePassword}

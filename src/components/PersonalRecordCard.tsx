@@ -26,6 +26,7 @@ interface PersonalRecordCardProps {
   onViewPhoto: (record: PersonalRecord, attachmentIndex?: number) => void;
   onSendRecord?: (record: PersonalRecord) => void;
   onUpdateRecordTodos?: (recordId: string, todos: RecordTodo[]) => void;
+  onAddAttachments?: (record: PersonalRecord, files: File[]) => Promise<void> | void;
 }
 
 export const isCreditCardRecord = (record: PersonalRecord) => {
@@ -45,7 +46,22 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
   onViewPhoto,
   onSendRecord,
   onUpdateRecordTodos,
+  onAddAttachments,
 }) => {
+  const addFilesInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [isAddingFiles, setIsAddingFiles] = React.useState(false);
+
+  const handleAddFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0 || !onAddAttachments) return;
+    setIsAddingFiles(true);
+    try {
+      await onAddAttachments(record, files);
+    } finally {
+      setIsAddingFiles(false);
+      if (addFilesInputRef.current) addFilesInputRef.current.value = '';
+    }
+  };
   // Normalize attachments array
   const attachments: RecordAttachment[] =
     record.attachments && record.attachments.length > 0
@@ -458,6 +474,29 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
         </span>
 
         <div className="flex items-center gap-2">
+          {onAddAttachments && !isListRecord && (
+            <>
+              <input
+                ref={addFilesInputRef}
+                type="file"
+                multiple
+                accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.heic,.zip"
+                onChange={handleAddFilesChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={isAddingFiles}
+                onClick={() => addFilesInputRef.current?.click()}
+                className="text-[11px] font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer shadow-2xs"
+                title="Agregar más archivos adjuntos a este dato"
+              >
+                <Paperclip className="w-3 h-3" />
+                <span>{isAddingFiles ? 'Subiendo...' : 'Agregar adjuntos'}</span>
+              </button>
+            </>
+          )}
+
           {onSendRecord && (
             <button
               onClick={() => onSendRecord(record)}
