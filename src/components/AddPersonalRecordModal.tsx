@@ -1151,7 +1151,12 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
             <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
-                onClick={() => setRecordMode('document')}
+                onClick={() => {
+                  setRecordMode('document');
+                  // Al hacer clic en "Subir Documentos" se abre directamente el selector de múltiples archivos
+                  setTimeout(() => fileInputRef.current?.click(), 60);
+                }}
+                title="Clic para seleccionar uno o varios documentos"
                 className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   recordMode === 'document'
                     ? 'bg-white dark:bg-slate-900 text-red-600 dark:text-red-400 shadow-xs border border-slate-200/80 dark:border-slate-700 ring-1 ring-red-500/20'
@@ -1200,7 +1205,7 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
                 multiple
                 ref={fileInputRef}
                 onChange={handleFileInputChange}
-                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+                accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.heic,.zip"
                 className="hidden"
               />
               <input
