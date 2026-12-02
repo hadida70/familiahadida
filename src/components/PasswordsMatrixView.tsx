@@ -126,6 +126,12 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string>('all');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [revealedCells, setRevealedCells] = useState<Record<string, boolean>>({});
+
+  const toggleRevealCell = (cellKey: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRevealedCells((prev) => ({ ...prev, [cellKey]: !prev[cellKey] }));
+  };
 
   // Add Service Modal state
   const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
@@ -608,19 +614,39 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
 
                                 {cellData.password && (
                                   <div className="flex items-center justify-between gap-1 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-slate-900/60 px-2 py-0.5 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
-                                    <span className="truncate">••••••••</span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleCopy(cellData.password, copyPwdKey, e)}
-                                      className="p-0.5 text-amber-700 dark:text-amber-400 hover:text-red-600 cursor-pointer shrink-0"
-                                      title="Copiar contraseña"
-                                    >
-                                      {copiedKey === copyPwdKey ? (
-                                        <Check className="w-3 h-3 text-emerald-600" />
-                                      ) : (
-                                        <Copy className="w-3 h-3" />
-                                      )}
-                                    </button>
+                                    <span className="truncate select-all">
+                                      {revealedCells[copyPwdKey] ? cellData.password : '••••••••'}
+                                    </span>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => toggleRevealCell(copyPwdKey, e)}
+                                        className="p-0.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
+                                        title={
+                                          revealedCells[copyPwdKey]
+                                            ? 'Ocultar contraseña'
+                                            : 'Ver contraseña'
+                                        }
+                                      >
+                                        {revealedCells[copyPwdKey] ? (
+                                          <EyeOff className="w-3.5 h-3.5" />
+                                        ) : (
+                                          <Eye className="w-3.5 h-3.5" />
+                                        )}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => handleCopy(cellData.password, copyPwdKey, e)}
+                                        className="p-0.5 text-amber-700 dark:text-amber-400 hover:text-red-600 cursor-pointer shrink-0"
+                                        title="Copiar contraseña"
+                                      >
+                                        {copiedKey === copyPwdKey ? (
+                                          <Check className="w-3 h-3 text-emerald-600" />
+                                        ) : (
+                                          <Copy className="w-3 h-3" />
+                                        )}
+                                      </button>
+                                    </div>
                                   </div>
                                 )}
 
