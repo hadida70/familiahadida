@@ -613,15 +613,21 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                                 )}
 
                                 {cellData.password && (
-                                  <div className="flex items-center justify-between gap-1 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-slate-900/60 px-2 py-0.5 rounded-lg border border-amber-200/60 dark:border-amber-900/40">
-                                    <span className="truncate select-all">
+                                  <div className="flex items-center justify-between gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-amber-300/90 dark:border-amber-800/70 shadow-2xs">
+                                    <span
+                                      className={`font-mono select-all leading-snug ${
+                                        revealedCells[copyPwdKey]
+                                          ? 'text-sm font-black text-slate-950 dark:text-white tracking-wide break-all'
+                                          : 'text-sm font-black text-slate-800 dark:text-slate-200 tracking-widest truncate'
+                                      }`}
+                                    >
                                       {revealedCells[copyPwdKey] ? cellData.password : '••••••••'}
                                     </span>
                                     <div className="flex items-center gap-1 shrink-0">
                                       <button
                                         type="button"
                                         onClick={(e) => toggleRevealCell(copyPwdKey, e)}
-                                        className="p-0.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
+                                        className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-amber-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
                                         title={
                                           revealedCells[copyPwdKey]
                                             ? 'Ocultar contraseña'
@@ -629,21 +635,21 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                                         }
                                       >
                                         {revealedCells[copyPwdKey] ? (
-                                          <EyeOff className="w-3.5 h-3.5" />
+                                          <EyeOff className="w-4 h-4" />
                                         ) : (
-                                          <Eye className="w-3.5 h-3.5" />
+                                          <Eye className="w-4 h-4" />
                                         )}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={(e) => handleCopy(cellData.password, copyPwdKey, e)}
-                                        className="p-0.5 text-amber-700 dark:text-amber-400 hover:text-red-600 cursor-pointer shrink-0"
+                                        className="p-1 rounded-lg text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-slate-800 hover:text-red-600 cursor-pointer shrink-0"
                                         title="Copiar contraseña"
                                       >
                                         {copiedKey === copyPwdKey ? (
-                                          <Check className="w-3 h-3 text-emerald-600" />
+                                          <Check className="w-3.5 h-3.5 text-emerald-600" />
                                         ) : (
-                                          <Copy className="w-3 h-3" />
+                                          <Copy className="w-3.5 h-3.5" />
                                         )}
                                       </button>
                                     </div>
@@ -937,7 +943,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                         value={cellForm.password}
                         onChange={(e) => setCellForm({ ...cellForm, password: e.target.value })}
                         placeholder="Escribe la contraseña..."
-                        className="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-amber-500"
+                        className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm sm:text-base font-mono font-black tracking-wide text-slate-950 dark:text-white outline-none focus:border-amber-500"
                       />
                       <button
                         type="button"
