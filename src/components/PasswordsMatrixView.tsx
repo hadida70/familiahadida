@@ -476,6 +476,27 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
             )}
           </div>
 
+          {/* Quick Trámite Filter Selector (isolate any existing or new trámite) */}
+          {allServices.length > 0 && (
+            <select
+              value={focusedService || ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                setFocusedService(val || null);
+                if (val) setSearchQuery('');
+              }}
+              className="px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer shrink-0 max-w-full sm:max-w-[220px]"
+              title="Seleccionar un solo trámite para trabajar sin distracciones"
+            >
+              <option value="">Todos los trámites ({allServices.length})</option>
+              {allServices.map((s) => (
+                <option key={s} value={s}>
+                  📌 {s}
+                </option>
+              ))}
+            </select>
+          )}
+
           {/* Add New Service Button */}
           <button
             type="button"
@@ -551,11 +572,11 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
       {/* ================= MATRIX TABLE (ROWS = TRÁMITES / SERVICES, COLS = USERS) ================= */}
       {filteredServices.length > 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[72vh]">
             <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
-                  <th className="sticky left-0 z-20 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700 min-w-[190px] sm:min-w-[220px]">
+              <thead className="sticky top-0 z-20">
+                <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                  <th className="sticky left-0 top-0 z-30 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-700 min-w-[190px] sm:min-w-[220px]">
                     <div className="flex items-center gap-1.5">
                       <Briefcase className="w-3.5 h-3.5 text-amber-600" />
                       <span>Trámite / Servicio ({filteredServices.length})</span>
@@ -595,9 +616,23 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                       {/* Sticky Service / Trámite Header Cell */}
                       <td className="sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover/row:bg-slate-50/90 dark:group-hover/row:bg-slate-800/60 px-4 py-3 border-r border-slate-200 dark:border-slate-700 align-middle">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-words">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const isCurrentlyFocused =
+                                focusedService?.toLowerCase() === serviceName.toLowerCase();
+                              setFocusedService(isCurrentlyFocused ? null : serviceName);
+                              setSearchQuery('');
+                            }}
+                            className="text-left text-xs sm:text-sm font-black text-slate-900 dark:text-white hover:text-amber-700 dark:hover:text-amber-400 break-words cursor-pointer transition-colors"
+                            title={
+                              focusedService?.toLowerCase() === serviceName.toLowerCase()
+                                ? 'Clic para volver a ver todos los trámites'
+                                : 'Clic para ver solo este trámite y los usuarios'
+                            }
+                          >
                             {serviceName}
-                          </span>
+                          </button>
                           <div className="flex items-center gap-0.5 opacity-70 group-hover/row:opacity-100 shrink-0">
                             <button
                               type="button"
