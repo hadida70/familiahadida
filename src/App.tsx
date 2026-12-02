@@ -537,6 +537,21 @@ export default function App() {
             onUpdateRecordTodos={(recordId, todos) =>
               updatePersonalRecord(recordId, { todos })
             }
+            onRemoveAttachment={async (record, attachmentId) => {
+              const existing =
+                record.attachments && record.attachments.length > 0
+                  ? record.attachments
+                  : record.fileDataUrl || record.fileUrl
+                  ? [{ id: 'att_' + record.id, fileName: record.fileName || '', fileType: record.fileType || '', fileSize: record.fileSize || 0, fileUrl: record.fileUrl || '', fileDataUrl: record.fileDataUrl || '' }]
+                  : [];
+              const remaining = existing.filter((a: any) => a.id !== attachmentId);
+              await updatePersonalRecord(record.id, {
+                attachments: remaining,
+                ...(remaining.length === 0
+                  ? { fileName: '', fileType: '', fileSize: 0, fileUrl: '', fileDataUrl: '' }
+                  : {}),
+              });
+            }}
             onAddAttachments={async (record, files) => {
               const uploaded = await uploadMultipleFiles(files);
               if (!uploaded || uploaded.length === 0) return;

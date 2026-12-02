@@ -27,6 +27,7 @@ interface PersonalRecordCardProps {
   onSendRecord?: (record: PersonalRecord) => void;
   onUpdateRecordTodos?: (recordId: string, todos: RecordTodo[]) => void;
   onAddAttachments?: (record: PersonalRecord, files: File[]) => Promise<void> | void;
+  onRemoveAttachment?: (record: PersonalRecord, attachmentId: string) => Promise<void> | void;
 }
 
 export const isCreditCardRecord = (record: PersonalRecord) => {
@@ -47,6 +48,7 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
   onSendRecord,
   onUpdateRecordTodos,
   onAddAttachments,
+  onRemoveAttachment,
 }) => {
   const addFilesInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isAddingFiles, setIsAddingFiles] = React.useState(false);
@@ -193,9 +195,16 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
               <Edit2 className="w-3.5 h-3.5" />
             </button>
             <button
-              onClick={() => onDelete(record.id)}
+              onClick={() => {
+                const n = attachments.length;
+                const msg =
+                  n > 0
+                    ? `¿Eliminar TODO este dato "${record.title || record.subcategory || ''}" junto con sus ${n} archivo(s)?\n\nSi solo quieres quitar un archivo, cancela y usa el icono de papelera junto a cada archivo.`
+                    : `¿Eliminar este dato "${record.title || record.subcategory || ''}"?`;
+                if (window.confirm(msg)) onDelete(record.id);
+              }}
               className="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-              title="Eliminar"
+              title="Eliminar todo el dato"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -381,6 +390,24 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
                       >
                         <Download className="w-3 h-3" />
                       </button>
+                      {onRemoveAttachment && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `¿Eliminar solo el archivo "${att.fileName || 'Documento ' + (attIdx + 1)}"? Los demás archivos se conservan.`
+                              )
+                            ) {
+                              onRemoveAttachment(record, att.id || '');
+                            }
+                          }}
+                          className="p-1.5 rounded-lg bg-white dark:bg-slate-900 text-slate-400 border border-slate-200 dark:border-slate-700 hover:text-red-600 hover:border-red-400 transition-colors cursor-pointer"
+                          title="Eliminar solo este archivo"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
