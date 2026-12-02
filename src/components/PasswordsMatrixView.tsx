@@ -150,7 +150,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
     existingItem?: PasswordItem;
   } | null>(null);
   const [cellForm, setCellForm] = useState<MatrixCellData>({ ...EMPTY_CELL, customFields: [] });
-  const [showPasswordInModal, setShowPasswordInModal] = useState(false);
+  const [showPasswordInModal, setShowPasswordInModal] = useState(true);
 
   // Only matrix records
   const matrixRecords = useMemo(
@@ -323,7 +323,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
       ...parsed,
       customFields: parsed.customFields.map((f) => ({ ...f })),
     });
-    setShowPasswordInModal(false);
+    setShowPasswordInModal(true);
   };
 
   const handleAddCustomField = () => {
