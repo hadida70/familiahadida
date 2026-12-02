@@ -533,7 +533,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                     return (
                       <th
                         key={member.id}
-                        className="px-3 py-3 text-center border-r last:border-r-0 border-slate-200/80 dark:border-slate-700/80 min-w-[165px]"
+                        className="px-3 py-3 text-center border-r last:border-r-0 border-slate-200/80 dark:border-slate-700/80 min-w-[215px]"
                       >
                         <button
                           type="button"
@@ -615,10 +615,10 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                                 {cellData.password && (
                                   <div className="flex items-center justify-between gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-amber-300/90 dark:border-amber-800/70 shadow-2xs">
                                     <span
-                                      className={`font-mono select-all leading-snug ${
+                                      className={`font-mono select-all whitespace-nowrap overflow-x-auto scrollbar-none leading-snug ${
                                         revealedCells[copyPwdKey]
-                                          ? 'text-sm font-black text-slate-950 dark:text-white tracking-wide break-all'
-                                          : 'text-sm font-black text-slate-800 dark:text-slate-200 tracking-widest truncate'
+                                          ? 'text-[13px] font-black text-slate-950 dark:text-white tracking-normal'
+                                          : 'text-sm font-black text-slate-800 dark:text-slate-200 tracking-widest'
                                       }`}
                                     >
                                       {revealedCells[copyPwdKey] ? cellData.password : '••••••••'}
