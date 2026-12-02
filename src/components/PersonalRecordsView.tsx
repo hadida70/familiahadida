@@ -230,10 +230,10 @@ export const PersonalRecordsView: React.FC<PersonalRecordsViewProps> = ({
     }
   };
 
-  // Filtered passwords/notes for the selected member (Strictly Admin / Jaime ONLY)
+  // Filtered passwords/notes for the selected member (Strictly Admin / Jaime ONLY, excluding Matrix cells)
   const filteredNotes = useMemo(() => {
     if (!isAdmin) return [];
-    let baseList = passwords;
+    let baseList = passwords.filter((p) => p.category !== 'MATRIZ_TRAMITES');
 
     if (selectedMemberId !== 'all') {
       baseList = baseList.filter(

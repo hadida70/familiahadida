@@ -37,6 +37,7 @@ import { sounds } from '../lib/sound';
 import { getMemberPostitColor } from '../lib/memberColors';
 import { ExcelTableEditor } from './ExcelTableEditor';
 import { ExcelTableViewer } from './ExcelTableViewer';
+import { PasswordsMatrixView, MATRIX_CATEGORY } from './PasswordsMatrixView';
 import {
   ExcelTableData,
   TABLE_TEMPLATES,
@@ -169,8 +170,10 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
   onLock,
   fontSize = 'normal',
 }) => {
-  // View mode: Grid / Post-its vs Master Table
-  const [viewLayout, setViewLayout] = useState<'grid' | 'table'>('grid');
+  // View mode: Matriz Trámites (Admin default), Grid / Post-its, or Master Table
+  const [viewLayout, setViewLayout] = useState<'matrix' | 'grid' | 'table'>(
+    isAdmin ? 'matrix' : 'grid'
+  );
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string>('all');
@@ -362,12 +365,12 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
     setEditingId(null);
   };
 
-  // Filter passwords based on permissions, search term, member, and color
+  // Filter passwords based on permissions, search term, member, and color (excluding Matrix cells)
   const filteredPasswords = useMemo(() => {
-    // 1. Permission check: Non-admins strictly see notes assigned to them or to 'all'
-    let baseList = passwords;
+    // 1. Exclude matrix cells from post-it / flat table views
+    let baseList = passwords.filter((p) => p.category !== MATRIX_CATEGORY);
     if (!isAdmin && activeMember) {
-      baseList = passwords.filter(
+      baseList = baseList.filter(
         (p) => p.memberId === activeMember.id || p.memberId === 'all' || !p.memberId
       );
     }
@@ -584,8 +587,23 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto w-full sm:w-auto flex-wrap">
-            {/* View Layout Toggle: Grid vs Master Table */}
+            {/* View Layout Toggle: Matriz Trámites (Admin) vs Tarjetas vs Tabla General */}
             <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setViewLayout('matrix')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewLayout === 'matrix'
+                      ? 'bg-amber-500 text-slate-950 shadow-2xs font-black'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                  title="Matriz de Trámites y Servicios por Usuario"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Matriz Trámites</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setViewLayout('grid')}
@@ -626,8 +644,8 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
               </button>
             )}
 
-            {/* Add Post-It In-Line Button (Admin Only) */}
-            {isAdmin && !isCreating && (
+            {/* Add Post-It In-Line Button (Admin Only, hidden in Matrix view which has its own Add Service button) */}
+            {isAdmin && !isCreating && viewLayout !== 'matrix' && (
               <button
                 onClick={handleStartCreate}
                 className="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shrink-0 border border-amber-600"
@@ -649,8 +667,10 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
           </div>
         )}
 
-        {/* Search & Filter Bar */}
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        {/* Search & Filter Bar (only for Tarjetas / Tabla General views) */}
+        {viewLayout !== 'matrix' && (
+          <>
+            <div className="flex flex-col sm:flex-row gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -743,10 +763,24 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
             })}
           </div>
         )}
+          </>
+        )}
       </div>
 
+      {/* ================= MATRIX VIEW (ADMIN ONLY: USERS × TRÁMITES/SERVICES) ================= */}
+      {viewLayout === 'matrix' && isAdmin && (
+        <PasswordsMatrixView
+          passwords={passwords}
+          members={members}
+          isAdmin={isAdmin}
+          onAddPassword={onAddPassword}
+          onUpdatePassword={onUpdatePassword}
+          onDeletePassword={onDeletePassword}
+        />
+      )}
+
       {/* ================= EMPTY STATE ================= */}
-      {filteredPasswords.length === 0 && !isCreating && (
+      {viewLayout !== 'matrix' && filteredPasswords.length === 0 && !isCreating && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
           <div className="w-14 h-14 rounded-3xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center mx-auto border border-amber-200 dark:border-amber-900/50 shadow-2xs">
             <StickyNote className="w-7 h-7 text-amber-500" />
