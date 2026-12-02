@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, X, Clock } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Plus, X, Clock, Search } from 'lucide-react';
 
 export interface WorldClockZone {
   id: string;
@@ -50,7 +51,10 @@ export const JaimeWorldClock: React.FC = () => {
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [isAddingZone, setIsAddingZone] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -67,27 +71,70 @@ export const JaimeWorldClock: React.FC = () => {
     }
   }, [selectedZoneIds]);
 
+  const updatePopoverPosition = () => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const popoverWidth = 240;
+    const viewportWidth = window.innerWidth;
+    let left = rect.right - popoverWidth;
+    if (left < 12) left = 12;
+    if (left + popoverWidth > viewportWidth - 12) {
+      left = Math.max(12, viewportWidth - popoverWidth - 12);
+    }
+    setPopoverPos({
+      top: rect.bottom + 8,
+      left,
+    });
+  };
+
   useEffect(() => {
     if (!isAddingZone) return;
+    updatePopoverPosition();
+
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(target)
+      ) {
         setIsAddingZone(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsAddingZone(false);
+    };
+    const handleReposition = () => updatePopoverPosition();
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
   }, [isAddingZone]);
 
   const activeZones = selectedZoneIds
     .map((id) => AVAILABLE_ZONES.find((z) => z.id === id))
     .filter((z): z is WorldClockZone => !!z);
 
-  const unselectedZones = AVAILABLE_ZONES.filter((z) => !selectedZoneIds.includes(z.id));
+  const unselectedZones = AVAILABLE_ZONES.filter((z) => {
+    if (selectedZoneIds.includes(z.id)) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.trim().toLowerCase();
+    return z.country.toLowerCase().includes(q) || z.abbr.toLowerCase().includes(q);
+  });
 
   const handleAddZone = (zoneId: string) => {
     if (!selectedZoneIds.includes(zoneId)) {
       setSelectedZoneIds((prev) => [...prev, zoneId]);
     }
+    setSearchQuery('');
     setIsAddingZone(false);
   };
 
@@ -110,7 +157,7 @@ export const JaimeWorldClock: React.FC = () => {
   };
 
   return (
-    <div ref={dropdownRef} className="relative inline-flex items-center shrink-0">
+    <div className="relative inline-flex items-center shrink-0">
       <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
         <Clock className="w-3.5 h-3.5 text-red-600 shrink-0" />
 
@@ -144,8 +191,12 @@ export const JaimeWorldClock: React.FC = () => {
         </div>
 
         <button
+          ref={buttonRef}
           type="button"
-          onClick={() => setIsAddingZone((prev) => !prev)}
+          onClick={() => {
+            setSearchQuery('');
+            setIsAddingZone((prev) => !prev);
+          }}
           className="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/50 text-slate-600 dark:text-slate-300 hover:text-red-600 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           title="Añadir otro país / zona horaria"
         >
@@ -153,44 +204,67 @@ export const JaimeWorldClock: React.FC = () => {
         </button>
       </div>
 
-      {isAddingZone && (
-        <div className="fixed sm:absolute right-4 sm:right-0 top-28 sm:top-full mt-1.5 w-52 max-h-60 overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-1.5 space-y-0.5">
-          <div className="px-2 py-1 text-[10px] font-black uppercase text-slate-400 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 mb-1">
-            <span>Añadir país / zona</span>
-            <button
-              type="button"
-              onClick={() => setIsAddingZone(false)}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          {unselectedZones.length > 0 ? (
-            unselectedZones.map((zone) => (
+      {isAddingZone &&
+        popoverPos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: popoverPos.top, left: popoverPos.left, width: 240 }}
+            className="fixed bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl z-[9999] p-2 space-y-1.5"
+          >
+            <div className="px-1.5 py-1 text-[10px] font-black uppercase text-slate-400 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+              <span>Añadir país / zona</span>
               <button
-                key={zone.id}
                 type="button"
-                onClick={() => handleAddZone(zone.id)}
-                className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-slate-800 hover:text-red-600 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                onClick={() => setIsAddingZone(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <span className="font-black text-red-600 dark:text-red-400 w-9 shrink-0">
-                  {zone.abbr}
-                </span>
-                <span className="truncate flex-1 text-slate-700 dark:text-slate-300">
-                  {zone.country}
-                </span>
-                <span className="font-mono text-[11px] text-slate-400 shrink-0">
-                  {getZoneTime(zone.timeZone)}
-                </span>
+                <X className="w-3.5 h-3.5" />
               </button>
-            ))
-          ) : (
-            <p className="text-[11px] text-slate-400 text-center py-2">
-              Todas las zonas añadidas
-            </p>
-          )}
-        </div>
-      )}
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar país..."
+                autoFocus
+                className="w-full pl-7 pr-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-red-500"
+              />
+            </div>
+
+            <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
+              {unselectedZones.length > 0 ? (
+                unselectedZones.map((zone) => (
+                  <button
+                    key={zone.id}
+                    type="button"
+                    onClick={() => handleAddZone(zone.id)}
+                    className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-red-50 dark:hover:bg-slate-800 hover:text-red-600 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="font-black text-red-600 dark:text-red-400 w-9 shrink-0">
+                      {zone.abbr}
+                    </span>
+                    <span className="truncate flex-1 text-slate-700 dark:text-slate-300">
+                      {zone.country}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                      {getZoneTime(zone.timeZone)}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="text-[11px] text-slate-400 text-center py-2">
+                  {searchQuery.trim() ? 'Sin coincidencias' : 'Todas las zonas añadidas'}
+                </p>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
