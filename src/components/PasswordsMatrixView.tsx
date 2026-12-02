@@ -125,6 +125,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string>('all');
+  const [focusedService, setFocusedService] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [revealedCells, setRevealedCells] = useState<Record<string, boolean>>({});
 
@@ -136,6 +137,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
   // Add Service Modal state
   const [isAddServiceOpen, setIsAddServiceOpen] = useState(false);
   const [newServiceName, setNewServiceName] = useState('');
+  const [focusOnCreate, setFocusOnCreate] = useState(true);
 
   // Rename Service Modal state
   const [renamingService, setRenamingService] = useState<string | null>(null);
@@ -195,6 +197,9 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
   // Instant search filtering across service name, user names, and cell contents
   const filteredServices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    if (!q && focusedService) {
+      return allServices.filter((s) => s.toLowerCase() === focusedService.toLowerCase());
+    }
     if (!q) return allServices;
 
     // Check if search matches any member name
@@ -226,7 +231,7 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
       }
       return false;
     });
-  }, [allServices, searchQuery, members, cellMap, selectedUserId]);
+  }, [allServices, searchQuery, focusedService, members, cellMap, selectedUserId]);
 
   const handleCopy = (text: string, key: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -257,6 +262,12 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
         color: 'yellow',
       });
       sounds.playAddSound();
+    }
+
+    if (focusOnCreate) {
+      setFocusedService(trimmed);
+      setSearchQuery('');
+      setSelectedUserId('all');
     }
 
     setNewServiceName('');
@@ -446,7 +457,10 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (focusedService) setFocusedService(null);
+              }}
               placeholder="Buscar trámite, servicio, usuario o dato al instante..."
               className="w-full pl-10 pr-8 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
             />
@@ -514,6 +528,25 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* ================= FOCUSED SINGLE SERVICE BANNER ================= */}
+      {focusedService && !searchQuery.trim() && (
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Briefcase className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="font-bold text-slate-700 dark:text-slate-200 truncate">
+              Mostrando solo: <strong className="text-slate-950 dark:text-white">{focusedService}</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFocusedService(null)}
+            className="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 hover:bg-amber-100 dark:hover:bg-slate-800 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 font-black text-[11px] cursor-pointer shrink-0 shadow-2xs"
+          >
+            Ver todos los trámites ({allServices.length})
+          </button>
+        </div>
+      )}
 
       {/* ================= MATRIX TABLE (ROWS = TRÁMITES / SERVICES, COLS = USERS) ================= */}
       {filteredServices.length > 0 ? (
@@ -766,6 +799,18 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                   className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
                 />
               </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={focusOnCreate}
+                  onChange={(e) => setFocusOnCreate(e.target.checked)}
+                  className="w-4 h-4 rounded accent-amber-500 cursor-pointer shrink-0"
+                />
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Mostrar solo este trámite y los usuarios al agregar
+                </span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button

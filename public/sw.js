@@ -1,4 +1,4 @@
-const CACHE_NAME = 'familiahadida-pwa-v51';
+const CACHE_NAME = 'familiahadida-pwa-v52';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
