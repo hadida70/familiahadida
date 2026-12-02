@@ -601,33 +601,33 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                           <td
                             key={member.id}
                             onClick={() => handleOpenCellModal(serviceName, member)}
-                            className="p-2 border-r last:border-r-0 border-slate-200/70 dark:border-slate-800 align-top cursor-pointer"
+                            className="p-1.5 border-r last:border-r-0 border-slate-200/70 dark:border-slate-800 align-middle cursor-pointer"
                           >
                             {hasData ? (
-                              <div className="p-2.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/90 dark:border-amber-900/60 hover:border-amber-500 hover:shadow-sm transition-all space-y-1.5 min-h-[70px] group/cell">
+                              <div className="p-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 hover:border-amber-500 transition-all space-y-1">
                                 {cellData.username && (
-                                  <div className="flex items-center gap-1 text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                                  <div className="flex items-center gap-1 text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate px-0.5">
                                     <User className="w-3 h-3 text-amber-600 shrink-0" />
                                     <span className="truncate">{cellData.username}</span>
                                   </div>
                                 )}
 
                                 {cellData.password && (
-                                  <div className="flex items-center justify-between gap-1.5 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-xl border border-amber-300/90 dark:border-amber-800/70 shadow-2xs">
+                                  <div className="flex items-center justify-between gap-1 bg-white dark:bg-slate-900 px-2 py-1 rounded-lg border border-amber-300/80 dark:border-amber-800/70">
                                     <span
-                                      className={`font-mono select-all whitespace-nowrap overflow-x-auto scrollbar-none leading-snug ${
+                                      className={`font-mono select-all whitespace-nowrap overflow-x-auto scrollbar-none leading-tight ${
                                         revealedCells[copyPwdKey]
                                           ? 'text-[13px] font-black text-slate-950 dark:text-white tracking-normal'
-                                          : 'text-sm font-black text-slate-800 dark:text-slate-200 tracking-widest'
+                                          : 'text-xs font-black text-slate-800 dark:text-slate-200 tracking-widest'
                                       }`}
                                     >
                                       {revealedCells[copyPwdKey] ? cellData.password : '••••••••'}
                                     </span>
-                                    <div className="flex items-center gap-1 shrink-0">
+                                    <div className="flex items-center gap-0.5 shrink-0">
                                       <button
                                         type="button"
                                         onClick={(e) => toggleRevealCell(copyPwdKey, e)}
-                                        className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-amber-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                                        className="p-0.5 rounded text-slate-700 dark:text-slate-200 hover:bg-amber-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
                                         title={
                                           revealedCells[copyPwdKey]
                                             ? 'Ocultar contraseña'
@@ -635,15 +635,15 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                                         }
                                       >
                                         {revealedCells[copyPwdKey] ? (
-                                          <EyeOff className="w-4 h-4" />
+                                          <EyeOff className="w-3.5 h-3.5" />
                                         ) : (
-                                          <Eye className="w-4 h-4" />
+                                          <Eye className="w-3.5 h-3.5" />
                                         )}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={(e) => handleCopy(cellData.password, copyPwdKey, e)}
-                                        className="p-1 rounded-lg text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-slate-800 hover:text-red-600 cursor-pointer shrink-0"
+                                        className="p-0.5 rounded text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-slate-800 hover:text-red-600 cursor-pointer shrink-0"
                                         title="Copiar contraseña"
                                       >
                                         {copiedKey === copyPwdKey ? (
@@ -671,23 +671,10 @@ export const PasswordsMatrixView: React.FC<PasswordsMatrixViewProps> = ({
                                       {cellData.customFields[0].label}: {cellData.customFields[0].value}
                                     </div>
                                   )}
-
-                                <div className="flex items-center justify-between pt-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
-                                  <span className="inline-flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                    {filledCount} {filledCount === 1 ? 'campo' : 'campos'}
-                                  </span>
-                                  <span className="opacity-0 group-hover/cell:opacity-100 text-red-600 transition-opacity">
-                                    Editar →
-                                  </span>
-                                </div>
                               </div>
                             ) : (
-                              <div className="min-h-[70px] rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 hover:border-amber-400 hover:bg-amber-50/40 dark:hover:bg-amber-950/20 flex items-center justify-center text-[11px] font-bold text-slate-400 hover:text-amber-700 dark:hover:text-amber-400 transition-all">
-                                <span className="flex items-center gap-1">
-                                  <Plus className="w-3.5 h-3.5" />
-                                  <span>Agregar</span>
-                                </span>
+                              <div className="min-h-[42px] rounded-xl border border-dashed border-slate-200/80 dark:border-slate-800 hover:border-amber-400 hover:bg-amber-50/40 dark:hover:bg-amber-950/20 flex items-center justify-center text-slate-300 hover:text-amber-700 dark:hover:text-amber-400 transition-all">
+                                <Plus className="w-3.5 h-3.5" />
                               </div>
                             )}
                           </td>
