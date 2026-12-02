@@ -562,7 +562,8 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
 
   return (
     <div id="passwords-management-section" className="space-y-4 max-w-6xl mx-auto mb-16 px-1 sm:px-0">
-      {/* ================= HEADER & CONTROLS ================= */}
+      {/* ================= HEADER & CONTROLS (hidden in new Matrix design) ================= */}
+      {viewLayout !== 'matrix' && (
       <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -766,6 +767,7 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
           </>
         )}
       </div>
+      )}
 
       {/* ================= MATRIX VIEW (ADMIN ONLY: USERS × TRÁMITES/SERVICES) ================= */}
       {viewLayout === 'matrix' && isAdmin && (
@@ -776,6 +778,7 @@ export const PasswordsView: React.FC<PasswordsViewProps> = ({
           onAddPassword={onAddPassword}
           onUpdatePassword={onUpdatePassword}
           onDeletePassword={onDeletePassword}
+          onLock={onLock}
         />
       )}
 
