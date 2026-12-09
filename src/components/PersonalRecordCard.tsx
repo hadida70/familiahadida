@@ -502,26 +502,22 @@ export const PersonalRecordCard: React.FC<PersonalRecordCardProps> = ({
 
         <div className="flex items-center gap-2">
           {onAddAttachments && !isListRecord && (
-            <>
+            <label
+              className={`text-[11px] font-bold text-white bg-red-600 hover:bg-red-700 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer shadow-2xs select-none ${
+                isAddingFiles ? 'opacity-60 pointer-events-none' : ''
+              }`}
+              title="Agregar más archivos adjuntos desde Archivos, Google Drive o Galería"
+            >
               <input
                 ref={addFilesInputRef}
                 type="file"
                 multiple
-                accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.heic,.zip"
                 onChange={handleAddFilesChange}
-                className="hidden"
+                className="sr-only"
               />
-              <button
-                type="button"
-                disabled={isAddingFiles}
-                onClick={() => addFilesInputRef.current?.click()}
-                className="text-[11px] font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer shadow-2xs"
-                title="Agregar más archivos adjuntos a este dato"
-              >
-                <Paperclip className="w-3 h-3" />
-                <span>{isAddingFiles ? 'Subiendo...' : 'Agregar adjuntos'}</span>
-              </button>
-            </>
+              <Paperclip className="w-3 h-3" />
+              <span>{isAddingFiles ? 'Subiendo...' : 'Agregar adjuntos'}</span>
+            </label>
           )}
 
           {onSendRecord && (

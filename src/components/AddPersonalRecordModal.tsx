@@ -416,27 +416,47 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
     setIsUploading(true);
 
     try {
-      // 1. Read preview base64 data URLs for all files immediately
+      // 1. Read preview base64 data URLs only for images (skip heavy base64 for PDFs/Drive docs to avoid mobile memory issues)
       const readPromises = fileArray.map((file, i) => {
+        const baseId = 'att_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7) + '_' + i;
+        const inferredType =
+          file.type ||
+          (/\.pdf$/i.test(file.name)
+            ? 'application/pdf'
+            : /\.(jpg|jpeg|png|webp|gif|heic)$/i.test(file.name)
+            ? 'image/jpeg'
+            : 'application/octet-stream');
+
+        if (!inferredType.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+          return Promise.resolve<RecordAttachment>({
+            id: baseId,
+            fileName: file.name || `archivo_${i + 1}`,
+            fileType: inferredType,
+            fileSize: file.size || 0,
+            fileDataUrl: '',
+            createdAt: new Date().toISOString(),
+          });
+        }
+
         return new Promise<RecordAttachment>((resolve) => {
           const reader = new FileReader();
           reader.onload = (e) => {
             const dataUrl = (e.target?.result as string) || '';
             resolve({
-              id: 'att_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7) + '_' + i,
-              fileName: file.name,
-              fileType: file.type || 'application/octet-stream',
-              fileSize: file.size,
+              id: baseId,
+              fileName: file.name || `imagen_${i + 1}.jpg`,
+              fileType: inferredType,
+              fileSize: file.size || 0,
               fileDataUrl: dataUrl,
               createdAt: new Date().toISOString(),
             });
           };
           reader.onerror = () => {
             resolve({
-              id: 'att_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7) + '_' + i,
-              fileName: file.name,
-              fileType: file.type || 'application/octet-stream',
-              fileSize: file.size,
+              id: baseId,
+              fileName: file.name || `archivo_${i + 1}`,
+              fileType: inferredType,
+              fileSize: file.size || 0,
               fileDataUrl: '',
               createdAt: new Date().toISOString(),
             });
@@ -1153,8 +1173,8 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
                 type="button"
                 onClick={() => {
                   setRecordMode('document');
-                  // Al hacer clic en "Subir Documentos" se abre directamente el selector de múltiples archivos
-                  setTimeout(() => fileInputRef.current?.click(), 60);
+                  // Llamada síncrona (sin setTimeout) para que Android/iOS permitan abrir Drive / Archivos
+                  fileInputRef.current?.click();
                 }}
                 title="Clic para seleccionar uno o varios documentos"
                 className={`py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
@@ -1182,6 +1202,23 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
             </div>
           </div>
 
+          {/* Always-mounted file inputs (without restrictive accept so Android/iOS show Google Drive & Archivos) */}
+          <input
+            type="file"
+            multiple
+            ref={fileInputRef}
+            onChange={handleFileInputChange}
+            className="sr-only"
+          />
+          <input
+            type="file"
+            capture="environment"
+            accept="image/*"
+            ref={cameraInputRef}
+            onChange={handleFileInputChange}
+            className="sr-only"
+          />
+
           {/* ================= OPTION 1: MULTIPLE DOCUMENTS & PHOTOS ATTACHMENT SECTION ================= */}
           {recordMode === 'document' && (
             <div className="space-y-3 pt-1 animate-in fade-in duration-200">
@@ -1198,24 +1235,6 @@ export const AddPersonalRecordModal: React.FC<AddPersonalRecordModalProps> = ({
                     : `${attachments.length} archivos adjuntos`}
                 </span>
               </div>
-
-              {/* Hidden file inputs */}
-              <input
-                type="file"
-                multiple
-                ref={fileInputRef}
-                onChange={handleFileInputChange}
-                accept="image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.heic,.zip"
-                className="hidden"
-              />
-              <input
-                type="file"
-                capture="environment"
-                accept="image/*"
-                ref={cameraInputRef}
-                onChange={handleFileInputChange}
-                className="hidden"
-              />
 
               {/* Drag & Drop Box */}
               <div

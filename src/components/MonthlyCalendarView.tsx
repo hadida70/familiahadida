@@ -775,16 +775,14 @@ export const MonthlyCalendarView: React.FC<MonthlyCalendarViewProps> = ({
             <input
               ref={panelNewFileInputRef}
               type="file"
-              accept="image/*,.pdf,application/pdf"
               onChange={handlePanelNewImageSelect}
-              className="hidden"
+              className="sr-only"
             />
             <input
               ref={panelItemFileInputRef}
               type="file"
-              accept="image/*,.pdf,application/pdf"
               onChange={handlePanelItemImageSelect}
-              className="hidden"
+              className="sr-only"
             />
 
             <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5">

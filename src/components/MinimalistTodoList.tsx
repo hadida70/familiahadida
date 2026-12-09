@@ -187,20 +187,18 @@ export const MinimalistTodoList: React.FC<MinimalistTodoListProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-3 pb-16">
-      {/* Hidden file inputs for new item image/PDF and existing item image/PDF */}
+      {/* File inputs without restrictive accept so mobile devices can pick from Drive, Archivos, or Gallery */}
       <input
         ref={newFileInputRef}
         type="file"
-        accept="image/*,.pdf,application/pdf"
         onChange={handleNewImageSelect}
-        className="hidden"
+        className="sr-only"
       />
       <input
         ref={itemFileInputRef}
         type="file"
-        accept="image/*,.pdf,application/pdf"
         onChange={handleItemImageSelect}
-        className="hidden"
+        className="sr-only"
       />
 
       {/* 1. Directly the Input Form to Write the Task + Attach Photo/Image */}
