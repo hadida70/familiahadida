@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ShoppingCart,
   FileText,
@@ -9,6 +9,7 @@ import {
   CheckSquare,
   Key,
   StickyNote,
+  ArrowLeft,
 } from 'lucide-react';
 import { useWebSocket } from './lib/useWebSocket';
 import { GroceryItem, CustomList, PersonalRecord, CalendarTask, Contact, Member } from './types';
@@ -103,9 +104,11 @@ export default function App() {
     activeMember?.name?.toUpperCase() === 'JAIME';
 
   // Navigation tab: 'calendar' (Unified Home: Calendario + Datos), 'lists', 'personal_data', 'categories', 'contacts', 'todos', 'passwords'
-  const [activeTab, setActiveTab] = useState<
-    'calendar' | 'lists' | 'personal_data' | 'categories' | 'contacts' | 'todos' | 'passwords'
-  >('calendar');
+  type AppTab = 'calendar' | 'lists' | 'personal_data' | 'categories' | 'contacts' | 'todos' | 'passwords';
+  const [activeTab, setActiveTab] = useState<AppTab>('calendar');
+  const [tabHistory, setTabHistory] = useState<AppTab[]>([]);
+  const [showExitHint, setShowExitHint] = useState(false);
+  const lastBackPressRef = useRef<number>(0);
 
   // Modals state for Lists and Members
   const [isAddItemOpen, setIsAddItemOpen] = useState(false);
@@ -204,9 +207,7 @@ export default function App() {
   };
 
   // Tab switching with PIN requirement for Passwords section (Strictly Admin / Jaime only)
-  const handleSelectTab = (
-    tab: 'calendar' | 'lists' | 'personal_data' | 'categories' | 'contacts' | 'todos' | 'passwords'
-  ) => {
+  const handleSelectTab = (tab: AppTab) => {
     if (tab === 'passwords') {
       if (!isAdmin) return;
       if (isPasswordUnlocked && activeTab === 'passwords') {
@@ -216,15 +217,154 @@ export default function App() {
     } else {
       // Switching away from passwords locks the password section again
       setIsPasswordUnlocked(false);
+      if (tab !== activeTab) {
+        setTabHistory((prev) => [...prev.slice(-15), activeTab]);
+      }
       setActiveTab(tab);
     }
   };
 
   const handlePasswordPinSuccess = () => {
     setIsPasswordUnlocked(true);
+    if (activeTab !== 'passwords') {
+      setTabHistory((prev) => [...prev.slice(-15), activeTab]);
+    }
     setActiveTab('passwords');
     setIsPasswordPinPromptOpen(false);
   };
+
+  // Navigate Back (closes open modals/lightboxes first, then steps back through tab history, never exits abruptly)
+  const handleGoBack = useCallback((): boolean => {
+    // 1. Close any open modal or lightbox first
+    if (viewingPhotoState) {
+      setViewingPhotoState(null);
+      return true;
+    }
+    if (isSendPersonalRecordOpen) {
+      setIsSendPersonalRecordOpen(false);
+      setSendingPersonalRecord(null);
+      return true;
+    }
+    if (isAddPersonalRecordOpen) {
+      setIsAddPersonalRecordOpen(false);
+      setEditingPersonalRecord(null);
+      setAddRecordPreset(null);
+      return true;
+    }
+    if (isManageCategoriesOpen) {
+      setIsManageCategoriesOpen(false);
+      return true;
+    }
+    if (isAddContactOpen) {
+      setIsAddContactOpen(false);
+      setEditingContact(null);
+      return true;
+    }
+    if (isAddItemOpen) {
+      setIsAddItemOpen(false);
+      return true;
+    }
+    if (isCreateListOpen) {
+      setIsCreateListOpen(false);
+      return true;
+    }
+    if (isEditListOpen) {
+      setIsEditListOpen(false);
+      setEditingList(null);
+      return true;
+    }
+    if (isAddMemberOpen) {
+      setIsAddMemberOpen(false);
+      return true;
+    }
+    if (isSendAlertOpen) {
+      setIsSendAlertOpen(false);
+      return true;
+    }
+    if (isNotificationsOpen) {
+      setIsNotificationsOpen(false);
+      return true;
+    }
+    if (isShareOpen) {
+      setIsShareOpen(false);
+      return true;
+    }
+    if (isPasswordPinPromptOpen) {
+      setIsPasswordPinPromptOpen(false);
+      return true;
+    }
+    if (isAdminPinPromptOpen) {
+      setIsAdminPinPromptOpen(false);
+      return true;
+    }
+
+    // 2. Step back to previous tab in history
+    if (tabHistory.length > 0) {
+      const prevTab = tabHistory[tabHistory.length - 1];
+      setTabHistory((prev) => prev.slice(0, -1));
+      if (activeTab === 'passwords') setIsPasswordUnlocked(false);
+      setActiveTab(prevTab);
+      return true;
+    }
+
+    // 3. If not on home screen, return to home screen
+    if (activeTab !== 'calendar') {
+      if (activeTab === 'passwords') setIsPasswordUnlocked(false);
+      setActiveTab('calendar');
+      return true;
+    }
+
+    return false;
+  }, [
+    viewingPhotoState,
+    isSendPersonalRecordOpen,
+    isAddPersonalRecordOpen,
+    isManageCategoriesOpen,
+    isAddContactOpen,
+    isAddItemOpen,
+    isCreateListOpen,
+    isEditListOpen,
+    isAddMemberOpen,
+    isSendAlertOpen,
+    isNotificationsOpen,
+    isShareOpen,
+    isPasswordPinPromptOpen,
+    isAdminPinPromptOpen,
+    tabHistory,
+    activeTab,
+  ]);
+
+  // Intercept mobile hardware Back button / swipe-back using History API
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === 'undefined') return;
+
+    // Push a guard entry on mount so the first Back press is intercepted inside the app
+    if (!window.history.state || !window.history.state.hadidaGuard) {
+      window.history.pushState({ hadidaGuard: true }, '');
+    }
+
+    const onPopState = () => {
+      const handled = handleGoBack();
+      if (handled) {
+        window.history.pushState({ hadidaGuard: true }, '');
+        return;
+      }
+
+      // Already on home screen with no modals open: require double-back within 2s to exit
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        setShowExitHint(false);
+        return; // Allow browser/PWA to exit on second rapid press
+      }
+      lastBackPressRef.current = now;
+      setShowExitHint(true);
+      window.history.pushState({ hadidaGuard: true }, '');
+      setTimeout(() => setShowExitHint(false), 2000);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isAuthenticated, handleGoBack]);
 
   const handleOpenEditList = (list: CustomList) => {
     setEditingList(list);
@@ -350,6 +490,19 @@ export default function App() {
       <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 sticky top-14 sm:top-16 z-20 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* On-screen Back Button whenever not on Home screen */}
+            {!isUnifiedHomeActive && (
+              <button
+                type="button"
+                onClick={() => handleGoBack()}
+                className="px-3 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center gap-1.5 transition-all cursor-pointer border shrink-0 bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent hover:opacity-90 active:scale-95 shadow-2xs"
+                title="Regresar a la pantalla anterior"
+              >
+                <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+                <span>Atrás</span>
+              </button>
+            )}
+
             {/* Tab: CALENDARIO Y DATOS UNIFICADOS (Pantalla de inicio) */}
             <button
               onClick={() => handleSelectTab('calendar')}
@@ -860,6 +1013,13 @@ export default function App() {
         activeMember={activeMember}
         onLogin={login}
       />
+
+      {/* Double-back to exit mobile hint toast */}
+      {showExitHint && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-800 text-white text-xs font-bold shadow-2xl border border-slate-700 animate-in fade-in slide-in-from-bottom-3 duration-150 pointer-events-none">
+          Presiona atrás otra vez para salir de la aplicación
+        </div>
+      )}
     </div>
   );
 }
